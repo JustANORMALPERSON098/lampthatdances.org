@@ -1,0 +1,1522 @@
+npm init -y
+npm install
+openssl genrsa -out private-key.pem 2048
+openssl req -new -key private-key.pem -out server.csr
+openssl x509 -req -days 365 -in server.csr -signkey private-key.pem -out certificate.pem
+const fs = require('fs');
+const https = require('https');
+const express = require('express');
+
+// Create an Express application
+const app = express();
+
+// Serve static files (game assets, etc.)
+app.use(express.static('public'));
+
+// Define a simple route for the homepage (you can add more routes for games)
+app.get('/', (req, res) => {
+  res.send('<h1>Welcome to Classroom Games!</h1>');
+});
+
+// Read the certificate and private key for HTTPS
+const options = {
+  cert: fs.readFileSync('certificate.pem'),
+  key: fs.readFileSync('private-key.pem')
+};
+
+// Create HTTPS server
+https.createServer(options, app).listen(3000, () => {
+  console.log('Server running at https://localhost:3000');
+});
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Classroom Games</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Classroom Games - Fun and Learning!</h1>
+
+  <div id="game-container">
+    <button id="start-game">Start Game</button>
+    <p id="game-status"></p>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+#game-container {
+  margin-top: 20px;
+}
+
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+}
+node server.js
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Classroom Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f4f4f4;
+    }
+
+    canvas {
+      background-color: #222;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <script src="game.js"></script>
+</body>
+</html>
+// game.js
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const player = {
+  x: 50,
+  y: 50,
+  width: 50,
+  height: 50,
+  color: 'red',
+  speed: 5
+};
+
+let keys = {};
+
+// Handle keypresses
+window.addEventListener('keydown', (event) => {
+  keys[event.key] = true;
+});
+
+window.addEventListener('keyup', (event) => {
+  keys[event.key] = false;
+});
+
+// Main game loop
+function gameLoop() {
+  // Clear the canvas
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Move the player based on keypresses
+  if (keys['ArrowUp'] || keys['w']) {
+    player.y -= player.speed;
+  }
+  if (keys['ArrowDown'] || keys['s']) {
+    player.y += player.speed;
+  }
+  if (keys['ArrowLeft'] || keys['a']) {
+    player.x -= player.speed;
+  }
+  if (keys['ArrowRight'] || keys['d']) {
+    player.x += player.speed;
+  }
+
+  // Draw the player (red square)
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+
+  // Loop the game
+  requestAnimationFrame(gameLoop);
+}
+
+// Start the game
+gameLoop();
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Cube Game</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Create the scene
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Create a cube
+    const geometry = new THREE.BoxGeometry();
+    const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+    const cube = new THREE.Mesh(geometry, material);
+    scene.add(cube);
+
+    camera.position.z = 5;
+
+    // Animate the cube
+    function animate() {
+      requestAnimationFrame(animate);
+      cube.rotation.x += 0.01;
+      cube.rotation.y += 0.01;
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
+npm install socket.io
+// server.js
+const express = require('express');
+const http = require('http');
+const socketIo = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = socketIo(server);
+
+// Serve static files (game assets, etc.)
+app.use(express.static('public'));
+
+// Listen for connection and handle player movement
+io.on('connection', (socket) => {
+  console.log('A user connected');
+  
+  socket.on('move', (data) => {
+    // Broadcast the movement to other players
+    socket.broadcast.emit('move', data);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('A user disconnected');
+  });
+});
+
+// Start server
+server.listen(3000, () => {
+  console.log('Server running on http://localhost:3000');
+});
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplayer Game</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.min.js"></script>
+  <script>
+    const socket = io(); // Connect to the server
+
+    let player = { x: 100, y: 100, color: 'red'
+    npm install http-proxy
+    // proxy.js
+const http = require('http');
+const httpProxy = require('http-proxy');
+
+// Create a proxy server
+const proxy = httpProxy.createProxyServer({});
+
+// Create an HTTP server to handle incoming requests
+const server = http.createServer((req, res) => {
+  // Change the target URL to the one you want to proxy to
+  const target = 'http://example.com'; // Replace with the site you want to unblock
+  console.log(`Requesting: ${target}${req.url}`);
+
+  // Proxy the request to the target server
+  proxy.web(req, res, { target });
+});
+
+server.listen(8080, () => {
+  console.log('Proxy server running on http://localhost:8080');
+});
+node proxy.js
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Classroom Games</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+
+    h1 {
+      color: #2c3e50;
+      margin-top: 30px;
+    }
+
+    .game-list {
+      margin-top: 30px;
+    }
+
+    .game-item {
+      background-color: #3498db;
+      color: white;
+      padding: 15px 30px;
+      margin: 10px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 18px;
+      display: inline-block;
+    }
+
+    .game-item:hover {
+      background-color: #2980b9;
+    }
+
+    .game-item:active {
+      background-color: #1abc9c;
+    }
+  </style>
+</head>
+<body>
+  <h1>Welcome to Classroom Games</h1>
+  <p>Select a game below:</p>
+
+  <div class="game-list">
+    <a href="game1.html" class="game-item">Game 1 - Fun Puzzle</a>
+    <a href="game2.html" class="game-item">Game 2 - Math Challenge</a>
+    <a href="game3.html" class="game-item">Game 3 - Memory Game</a>
+  </div>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game 1 - Fun Puzzle</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f9f9f9;
+    }
+
+    iframe {
+      width: 80%;
+      height: 80%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <iframe src="https://www.example.com/puzzle-game" title="Puzzle Game"></iframe>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game 2 - Math Challenge</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f9f9f9;
+    }
+
+    iframe {
+      width: 80%;
+      height: 80%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <iframe src="https://www.example.com/math-game" title="Math Game"></iframe>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game 3 - Memory Game</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f9f9f9;
+    }
+
+    iframe {
+      width: 80%;
+      height: 80%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <iframe src="https://www.example.com/memory-game" title="Memory Game"></iframe>
+</body>
+</html>
+// Check if URL contains adult content keywords
+const blockedKeywords = ['porn', 'adult', 'xxx', 'explicit', 'gambling', 'violence'];
+const currentUrl = window.location.href.toLowerCase();
+
+blockedKeywords.forEach(keyword => {
+  if (currentUrl.includes(keyword)) {
+    alert("This website contains restricted content.");
+    window.location.href = 'https://www.safe-website.com'; // Redirect to safe website
+  }
+});
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry Dash But Bad</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #111;
+        }
+        canvas {
+            border: 2px solid white;
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <script src="game.js"></script>
+</body>
+</html>
+// game.js
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Game variables
+let isJumping = false;
+let jumpHeight = 0;
+let gravity = 1;
+let jumpPower = -15;
+let playerSpeed = 5;
+let isGameOver = false;
+
+// Player (square) setup
+const player = {
+    x: 50,
+    y: canvas.height - 70,
+    width: 50,
+    height: 50,
+    color: '#FF5733',
+};
+
+// Obstacle (block)
+const obstacle = {
+    x: canvas.width,
+    y: canvas.height - 50,
+    width: 30,
+    height: 50,
+    color: '#33FF57',
+    speed: 3
+};
+
+// Game loop
+function gameLoop() {
+    if (isGameOver) return;
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Update and draw player
+    updatePlayer();
+    drawPlayer();
+
+    // Update and draw obstacle
+    updateObstacle();
+    drawObstacle();
+
+    // Check for collision
+    checkCollision();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Player update function (for jump and gravity)
+function updatePlayer() {
+    if (isJumping) {
+        player.y += jumpHeight;
+        jumpHeight += gravity;
+
+        if (player.y >= canvas.height - 70) {
+            player.y = canvas.height - 70;
+            isJumping = false;
+            jumpHeight = 0;
+        }
+    }
+}
+
+// Draw player
+function drawPlayer() {
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+}
+
+// Update the obstacle
+function updateObstacle() {
+    obstacle.x -= obstacle.speed;
+    if (obstacle.x + obstacle.width < 0) {
+        obstacle.x = canvas.width;
+    }
+}
+
+// Draw obstacle
+function drawObstacle() {
+    ctx.fillStyle = obstacle.color;
+    ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+}
+
+// Check collision
+function checkCollision() {
+    if (player.x + player.width > obstacle.x &&
+        player.x < obstacle.x + obstacle.width &&
+        player.y + player.height > obstacle.y) {
+        // Collision detected, game over
+        isGameOver = true;
+        alert("Game Over! Press OK to restart.");
+        window.location.reload(); // Reload the game
+    }
+}
+
+// Key listener for jumping
+document.addEventListener('keydown', function(event) {
+    if (event.key === ' ' && !isJumping) {  // Space bar to jump
+        isJumping = true;
+        jumpHeight = jumpPower;
+    }
+});
+
+// Start the game loop
+gameLoop();
+const audio = new Audio(9-secret-loop02.mp3');
+audio.loop = true;  // Loop the music
+audio.volume = 0.1; // Set the volume to a reasonable level
+audio.play(); // Start the music
+// Progress bar setup
+const progressBar = document.createElement('progress');
+progressBar.max = 100; // Total progress (percentage)
+progressBar.value = 0; // Initial progress
+progressBar.style.position = 'absolute';
+progressBar.style.top = '10px';
+progressBar.style.left = '10px';
+progressBar.style.width = '300px';
+document.body.appendChild(progressBar);
+
+// Update the progress bar based on player position
+function updateProgress() {
+    const progress = (player.x / (canvas.width - player.width)) * 100; // Calculate percentage
+    progressBar.value = progress;
+}// Level variables
+let level = 1;
+let obstacleSpeed = 3;
+let levelDuration = 5000; // Duration for each level (in milliseconds)
+let nextLevelTime = Date.now() + levelDuration;
+
+// Function to progress to the next level
+function nextLevel() {
+    if (Date.now() >= nextLevelTime) {
+        level++;
+        obstacleSpeed += 1; // Increase obstacle speed every level
+        if (level % 3 === 0) { // Change background color every 3 levels
+            canvas.style.backgroundColor = getRandomColor();
+        }
+        if (level > 35) {
+            level = 35; // Cap the level at 35
+        }
+        nextLevelTime = Date.now() + levelDuration;
+    }
+}
+
+// Helper function to generate random colors
+function getRandomColor() {
+    return `rgb(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255})`;
+}
+// Different types of obstacles
+const obstacles = [
+    { x: canvas.width, y: canvas.height - 50, width: 30, height: 50, color: '#33FF57', speed: obstacleSpeed }, // Static obstacle
+    { x: canvas.width + 200, y: canvas.height - 50, width: 30, height: 50, color: '#FF5733', speed: obstacleSpeed - 1 }, // Slower moving obstacle
+    { x: canvas.width + 400, y: canvas.height - 100, width: 30, height: 50, color: '#5733FF', speed: obstacleSpeed + 1 }  // Fast moving obstacle
+];
+
+// Update the obstacles
+function updateObstacles() {
+    obstacles.forEach(obstacle => {
+        obstacle.x -= obstacle.speed; // Move obstacle
+        if (obstacle.x + obstacle.width < 0) {
+            obstacle.x = canvas.width;
+        }
+    });
+}
+
+// Draw the obstacles
+function drawObstacles() {
+    obstacles.forEach(obstacle => {
+        ctx.fillStyle = obstacle.color;
+        ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    });
+}
+// Epilepsy warning levels (level 5, 10, 15 for example)
+const epilepsyLevels = [5, 10, 15];
+let isFlashing = false;
+let flashInterval;
+
+function checkEpilepsyWarning() {
+    if (epilepsyLevels.includes(level)) {
+        if (!isFlashing) {
+            isFlashing = true;
+            flashInterval = setInterval(() => {
+                canvas.style.backgroundColor = canvas.style.backgroundColor === 'black' ? getRandomColor() : 'black';
+            }, 200); // Flash every 200ms
+            alert('Warning: This level contains flashing lights. Proceed with caution!');
+        }
+    } else if (isFlashing) {
+        clearInterval(flashInterval);
+        isFlashing = false;
+        canvas.style.backgroundColor = getRandomColor(); // Reset background color
+    }
+}
+function gameLoop() {
+    if (isGameOver) return;
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Update game mechanics
+    updatePlayer();
+    updateObstacles();
+    nextLevel();
+    checkEpilepsyWarning();
+    updateProgress();
+
+    // Draw game elements
+    drawPlayer();
+    drawObstacles();
+
+    // Check for collision
+    checkCollision();
+
+    requestAnimationFrame(gameLoop);
+}
+// Function to progress to the next level or restart after reaching level 35
+function nextLevel() {
+    if (Date.now() >= nextLevelTime) {
+        level++;
+        
+        // When level exceeds 35, reset back to level 1
+        if (level > 35) {
+            level = 1; // Reset to level 1
+            resetGame(); // Reset the game state
+        }
+        
+        // Adjust difficulty
+        obstacleSpeed += 1; // Increase obstacle speed every level
+        
+        // Change background color every 3 levels
+        if (level % 3 === 0) {
+            canvas.style.backgroundColor = getRandomColor();
+        }
+        
+        nextLevelTime = Date.now() + levelDuration; // Set next level time
+    }
+}
+// Reset the game to start from level 1
+function resetGame() {
+    // Reset player position and jumping state
+    player.x = 50;
+    player.y = canvas.height - 70;
+    isJumping = false;
+    jumpHeight = 0;
+
+    // Reset obstacles position and speed
+    obstacles.forEach(obstacle => {
+        obstacle.x = canvas.width + Math.random() * 100; // Randomize starting positions
+        obstacle.speed = obstacleSpeed; // Reset obstacle speed
+    });
+
+    // Reset progress bar and level progress
+    progressBar.value = 0;
+    level = 1;
+    obstacleSpeed = 3; // Starting obstacle speed
+    canvas.style.backgroundColor = "#f2f2f2"; // Reset background color
+}
+function gameLoop() {
+    if (isGameOver) return;
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Update game mechanics
+    updatePlayer();
+    updateObstacles();
+    nextLevel(); // Progress to the next level or reset if level 35 is reached
+    checkEpilepsyWarning();
+    updateProgress();
+
+    // Draw game elements
+    drawPlayer();
+    drawObstacles();
+
+    // Check for collision
+    checkCollision();
+
+    requestAnimationFrame(gameLoop);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Granny Knockoff</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #111;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        #gameCanvas {
+            background-color: #444;
+            border: 2px solid white;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <script src="game.js"></script>
+</body>
+</html>
+// game.js
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Game variables
+let player = { x: 50, y: 50, width: 40, height: 40, color: '#FF5733', speed: 5 };
+let granny = { x: 400, y: 300, width: 40, height: 40, color: '#333', speed: 2 };
+let exit = { x: 750, y: 550, width: 50, height: 50, color: '#FFD700' };
+let keys = { up: false, down: false, left: false, right: false };
+
+// Player movement handling
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp') keys.up = true;
+    if (e.key === 'ArrowDown') keys.down = true;
+    if (e.key === 'ArrowLeft') keys.left = true;
+    if (e.key === 'ArrowRight') keys.right = true;
+});
+
+document.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowUp') keys.up = false;
+    if (e.key === 'ArrowDown') keys.down = false;
+    if (e.key === 'ArrowLeft') keys.left = false;
+    if (e.key === 'ArrowRight') keys.right = false;
+});
+
+// Function to update the player position
+function updatePlayer() {
+    if (keys.up && player.y > 0) player.y -= player.speed;
+    if (keys.down && player.y < canvas.height - player.height) player.y += player.speed;
+    if (keys.left && player.x > 0) player.x -= player.speed;
+    if (keys.right && player.x < canvas.width - player.width) player.x += player.speed;
+}
+
+// Function to update Granny's movement
+function updateGranny() {
+    // Simple AI for Granny: Random movements
+    const directions = ['up', 'down', 'left', 'right'];
+    const move = directions[Math.floor(Math.random() * directions.length)];
+
+    if (move === 'up' && granny.y > 0) granny.y -= granny.speed;
+    if (move === 'down' && granny.y < canvas.height - granny.height) granny.y += granny.speed;
+    if (move === 'left' && granny.x > 0) granny.x -= granny.speed;
+    if (move === 'right' && granny.x < canvas.width - granny.width) granny.x += granny.speed;
+}
+
+// Function to check if the player collides with Granny
+function checkCollision() {
+    if (
+        player.x < granny.x + granny.width &&
+        player.x + player.width > granny.x &&
+        player.y < granny.y + granny.height &&
+        player.y + player.height > granny.y
+    ) {
+        alert("Granny caught you! Game Over.");
+        window.location.reload(); // Reload the game
+    }
+}
+
+// Function to check if the player reaches the exit
+function checkExit() {
+    if (
+        player.x < exit.x + exit.width &&
+        player.x + player.width > exit.x &&
+        player.y < exit.y + exit.height &&
+        player.y + player.height > exit.y
+    ) {
+        alert("You escaped! You win!");
+        window.location.reload(); // Reload the game
+    }
+}
+
+// Function to draw all game elements
+function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw the player
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    // Draw Granny
+    ctx.fillStyle = granny.color;
+    ctx.fillRect(granny.x, granny.y, granny.width, granny.height);
+
+    // Draw exit door
+    ctx.fillStyle = exit.color;
+    ctx.fillRect(exit.x, exit.y, exit.width, exit.height);
+
+    // Update player and Granny
+    updatePlayer();
+    updateGranny();
+    checkCollision();
+    checkExit();
+
+    requestAnimationFrame(drawGame); // Keep the game loop running
+}
+
+// Start the game loop
+drawGame();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classroom App Look-Alike</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <div id="sidebar">
+        <div class="logo">
+            <h2>Classroom</h2>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#">Home</a></li>
+                <li><a href="#">Classes</a></li>
+                <li><a href="#">Assignments</a></li>
+                <li><a href="#">Calendar</a></li>
+                <li><a href="#">Grades</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Main Content Area -->
+    <div id="main-content">
+        <!-- Top Bar -->
+        <header id="top-bar">
+            <div class="logo">
+                <h2>Classroom</h2>
+            </div>
+            <div class="user-info">
+                <span>Welcome, User</span>
+                <button id="profile-btn">Profile</button>
+            </div>
+        </header>
+
+        <!-- Course Cards -->
+        <section id="course-cards">
+            <div class="course-card">
+                <div class="course-title">
+                    <h3>Math 101</h3>
+                </div>
+                <div class="course-details">
+                    <p>Instructor: Mr. Smith</p>
+                    <p>Class Code: 12345</p>
+                </div>
+            </div>
+            <div class="course-card">
+                <div class="course-title">
+                    <h3>History 202</h3>
+                </div>
+                <div class="course-details">
+                    <p>Instructor: Ms. Johnson</p>
+                    <p>Class Code: 67890</p>
+                </div>
+            </div>
+            <div class="course-card">
+                <div class="course-title">
+                    <h3>Science 303</h3>
+                </div>
+                <div class="course-details">
+                    <p>Instructor: Dr. Brown</p>
+                    <p>Class Code: 11223</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+</body>
+</html>
+/* Basic Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Body and Background */
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    height: 100vh;
+    background-color: #f7f7f7;
+}
+
+/* Sidebar */
+#sidebar {
+    width: 250px;
+    background-color: #3E4E57;
+    color: white;
+    padding: 20px;
+    height: 100%;
+}
+
+#sidebar .logo h2 {
+    text-align: center;
+    color: #ffffff;
+}
+
+#sidebar nav ul {
+    list-style-type: none;
+    margin-top: 30px;
+}
+
+#sidebar nav ul li {
+    margin: 10px 0;
+}
+
+#sidebar nav ul li a {
+    color: white;
+    text-decoration: none;
+    font-size: 18px;
+    display: block;
+    padding: 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+#sidebar nav ul li a:hover {
+    background-color: #3a5d6b;
+}
+
+/* Main Content */
+#main-content {
+    flex-grow: 1;
+    padding: 20px;
+}
+
+/* Top Bar */
+#top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #4285f4;
+    padding: 10px 20px;
+    color: white;
+}
+
+#top-bar .logo h2 {
+    font-size: 22px;
+    margin: 0;
+}
+
+#top-bar .user-info {
+    display: flex;
+    align-items: center;
+}
+
+#top-bar .user-info span {
+    margin-right: 10px;
+}
+
+#profile-btn {
+    background-color: #ffffff;
+    color: #4285f4;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+/* Course Cards */
+#course-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.course-card {
+    width: 250px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 15px;
+    transition: transform 0.3s;
+    cursor: pointer;
+}
+
+.course-card:hover {
+    transform: translateY(-5px);
+}
+
+.course-title h3 {
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.course-details p {
+    font-size: 14px;
+    margin: 5px 0;
+/* Basic Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Body and Background */
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    height: 100vh;
+    background-color: #f7f7f7;
+}
+
+/* Sidebar */
+#sidebar {
+    width: 250px;
+    background-color: #3E4E57;
+    color: white;
+    padding: 20px;
+    height: 100%;
+}
+
+#sidebar .logo h2 {
+    text-align: center;
+    color: #ffffff;
+}
+
+#sidebar nav ul {
+    list-style-type: none;
+    margin-top: 30px;
+}
+
+#sidebar nav ul li {
+    margin: 10px 0;
+}
+
+#sidebar nav ul li a {
+    color: white;
+    text-decoration: none;
+    font-size: 18px;
+    display: block;
+    padding: 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+#sidebar nav ul li a:hover {
+    background-color: #3a5d6b;
+}
+
+/* Main Content */
+#main-content {
+    flex-grow: 1;
+    padding: 20px;
+}
+
+/* Top Bar */
+#top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #4285f4;
+    padding: 10px 20px;
+    color: white;
+}
+
+#top-bar .logo h2 {
+    font-size: 22px;
+    margin: 0;
+}
+
+#top-bar .user-info {
+    display: flex;
+    align-items: center;
+}
+
+#top-bar .user-info span {
+    margin-right: 10px;
+}
+
+#profile-btn {
+    background-color: #ffffff;
+    color: #4285f4;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+/* Course Cards */
+#course-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.course-card {
+    width: 250px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 15px;
+    transition: transform 0.3s;
+    cursor: pointer;
+}
+
+.course-card:hover {
+    transform: translateY(-5px);
+}
+
+.course-title h3 {
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.course-details p {
+    font-size: 14px;
+    margin: 5px 0;
+/* Basic Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Body and Background */
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    height: 100vh;
+    background-color: #f7f7f7;
+}
+
+/* Sidebar */
+#sidebar {
+    width: 250px;
+    background-color: #3E4E57;
+    color: white;
+    padding: 20px;
+    height: 100%;
+}
+
+#sidebar .logo h2 {
+    text-align: center;
+    color: #ffffff;
+}
+
+#sidebar nav ul {
+    list-style-type: none;
+    margin-top: 30px;
+}
+
+#sidebar nav ul li {
+    margin: 10px 0;
+}
+
+#sidebar nav ul li a {
+    color: white;
+    text-decoration: none;
+    font-size: 18px;
+    display: block;
+    padding: 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+#sidebar nav ul li a:hover {
+    background-color: #3a5d6b;
+}
+
+/* Main Content */
+#main-content {
+    flex-grow: 1;
+    padding: 20px;
+}
+
+/* Top Bar */
+#top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #4285f4;
+    padding: 10px 20px;
+    color: white;
+}
+
+#top-bar .logo h2 {
+    font-size: 22px;
+    margin: 0;
+}
+
+#top-bar .user-info {
+    display: flex;
+    align-items: center;
+}
+
+#top-bar .user-info span {
+    margin-right: 10px;
+}
+
+#profile-btn {
+    background-color: #ffffff;
+    color: #4285f4;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+/* Course Cards */
+#course-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.course-card {
+    width: 250px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 15px;
+    transition: transform 0.3s;
+    cursor: pointer;
+}
+
+.course-card:hover {
+    transform: translateY(-5px);
+}
+
+.course-title h3 {
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.course-details p {
+    font-size: 14px;
+    margin: 5px 0;
+<a href="/proxy/https://example.com/game" target="_blank">Play Game</a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play Game Button</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f2f2f2;
+        }
+
+        .game-button {
+            background-color: #4285f4;
+            color: white;
+            font-size: 20px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .game-button:hover {
+            background-color: #3367d6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Play Game Button -->
+    <button class="game-button" onclick="startGame()">Play Game</button>
+
+    <script>
+        // JavaScript function to open a new tab with the game
+        function startGame() {
+            // Replace with the URL of the game you'd like to play
+            const gameURL = "https://example.com/game";  // Use the actual game link
+            window.open(gameURL, "_blank");
+        }
+    </script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play Game Button</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f2f2f2;
+            flex-direction: column;
+        }
+
+        .game-button {
+            background-color: #4285f4;
+            color: white;
+            font-size: 20px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .game-button:hover {
+            background-color: #3367d6;
+        }
+
+        #gameContainer {
+            display: none;  /* Initially hidden */
+            width: 80%;
+            height: 500px;
+            margin-top: 20px;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Play Game Button -->
+    <button class="game-button" onclick="startGame()">Play Game</button>
+
+    <!-- Game Embed (Initially Hidden) -->
+    <div id="gameContainer">
+        <iframe src="https://example.com/embedded-game" title="Game"></iframe>
+    </div>
+
+    <script>
+        // JavaScript function to reveal the game on the same page
+        function startGame() {
+            // Get the game container
+            const gameContainer = document.getElementById('gameContainer');
+            
+            // Show the game container
+            gameContainer.style.display = 'block';
+        }
+    </script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play Game Button</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f2f2f2;
+        }
+
+        .game-button {
+            background-color: #4285f4;
+            color: white;
+            font-size: 20px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .game-button:hover {
+            background-color: #3367d6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Play Game Button -->
+    <button class="game-button" onclick="startGame()">Play Game</button>
+
+    <script>
+        // JavaScript function to redirect to the game in the same tab
+        function startGame() {
+            // Replace with the URL of the game you'd like to play
+            const gameURL = "https://example.com/game";  // Replace with the game link
+            window.location.href = gameURL;  // Redirect to the game page in the same tab
+        }
+    </script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play Game Button</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f2f2f2;
+            flex-direction: column;
+        }
+
+        .game-button {
+            background-color: #4285f4;
+            color: white;
+            font-size: 20px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .game-button:hover {
+            background-color: #3367d6;
+        }
+
+        #gameContainer {
+            display: none;  /* Initially hidden */
+            width: 80%;
+            height: 500px;
+            margin-top: 20px;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Play Game Button -->
+    <button class="game-button" onclick="startGame()">Play Game</button>
+
+    <!-- Game Embed (Initially Hidden) -->
+    <div id="gameContainer">
+        <iframe id="gameIframe" src="" title="Game"></iframe>
+    </div>
+
+    <script>
+        // JavaScript function to load the game in the same tab using an iframe
+        function startGame() {
+            // Get the game container and iframe
+            const gameContainer = document.getElementById('gameContainer');
+            const iframe = document.getElementById('gameIframe');
+            
+            // Set the source of the iframe to the game URL
+            iframe.src = "https://example.com/embedded-game";  // Replace with your game URL
+            
+            // Show the iframe container
+            gameContainer.style.display = 'block';
+        }
+    </script>
+
+</body>
+</html>
+<link rel="stylesheet" href="styles.css">
+<script src="script.js"></script>
